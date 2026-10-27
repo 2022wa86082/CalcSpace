@@ -1,0 +1,280 @@
+:root {
+    color-scheme: dark;
+    --background: #101322;
+    --panel: #191e32;
+    --panel-light: #222941;
+    --text: #f3f5ff;
+    --muted: #a1abc7;
+    --accent: #8b9cff;
+    --border: rgba(255, 255, 255, 0.09);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at top left, #252b50 0, transparent 40%),
+        var(--background);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", sans-serif;
+}
+
+button,
+a {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.shell {
+    width: min(1100px, 92%);
+    margin: 0 auto;
+    padding: 32px 0;
+}
+
+.topbar,
+.brand,
+.status,
+.calc-heading,
+.side-heading,
+footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.brand {
+    justify-content: flex-start;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.brand-mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--accent);
+    color: #101322;
+    font-size: 28px;
+}
+
+.brand small,
+.section-kicker,
+.eyebrow {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+.brand small {
+    margin-top: 4px;
+}
+
+.status {
+    justify-content: flex-start;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.intro {
+    padding: 55px 0 32px;
+}
+
+.eyebrow,
+.section-kicker {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+h1 {
+    margin: 12px 0;
+    font-size: clamp(34px, 5vw, 58px);
+    letter-spacing: -2px;
+}
+
+h1 span {
+    color: var(--accent);
+}
+
+.intro > p:last-child,
+.system-card p {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.8fr);
+    gap: 22px;
+}
+
+.panel,
+.system-card {
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: rgba(25, 30, 50, 0.94);
+    padding: 24px;
+}
+
+.calc-heading h2,
+.side-heading h2 {
+    margin: 5px 0 0;
+}
+
+.mode-pill {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    color: var(--accent);
+    font-size: 12px;
+}
+
+.display {
+    min-height: 130px;
+    margin: 24px 0 18px;
+    padding: 20px;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #111628;
+    text-align: right;
+}
+
+.display-meta {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: left;
+}
+
+.expression {
+    min-height: 25px;
+    margin-top: 12px;
+    color: var(--muted);
+}
+
+.display-value {
+    font-size: clamp(32px, 5vw, 46px);
+    font-weight: 650;
+}
+
+.error-message {
+    color: #ff9696;
+    font-size: 13px;
+}
+
+.keypad {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.key {
+    min-height: 58px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--panel-light);
+    color: var(--text);
+    font-size: 19px;
+    transition: background 0.15s, transform 0.15s;
+}
+
+.key:hover {
+    background: #343e60;
+}
+
+.key:active {
+    transform: scale(0.96);
+}
+
+.key-utility {
+    color: var(--accent);
+}
+
+.key-operator,
+.key-equals {
+    background: #353f71;
+    color: white;
+}
+
+.key-equals {
+    background: var(--accent);
+    color: #101322;
+    font-weight: 800;
+}
+
+.side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.history-panel {
+    min-height: 260px;
+}
+
+.text-button {
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+}
+
+.history-list {
+    margin-top: 22px;
+}
+
+.history-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.history-item strong {
+    display: block;
+    margin-top: 5px;
+    color: var(--text);
+}
+
+#history-empty {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.system-card {
+    padding: 20px;
+}
+
+footer {
+    margin-top: 30px;
+    padding: 20px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+@media (max-width: 720px) {
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .shell {
+        width: min(100% - 28px, 520px);
+    }
+
+    .panel {
+        padding: 18px;
+    }
+
+    .intro {
+        padding-top: 38px;
+    }
+}
