@@ -32,7 +32,7 @@ function assertEqual(float $expected, float $actual): void
 }
 
 test('Addition', function () use ($calculator): void {
-    assertEqual(8.0, $calculator->add(5.0, 3.0));
+    assertEqual(999.0, $calculator->add(5.0, 3.0));
 });
 
 test('Subtraction', function () use ($calculator): void {
