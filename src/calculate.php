@@ -5,93 +5,60 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    header('Allow: POST');
-    echo json_encode([
-        'success' => false,
-        'error' => 'Use POST to calculate.'
-    ]);
+function respond(int $status, array $body): never
+{
+    http_response_code($status);
+    echo json_encode($body, JSON_THROW_ON_ERROR);
     exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Allow: POST');
+    respond(405, ['success' => false, 'error' => 'Use POST to calculate.']);
 }
 
 $payload = json_decode(file_get_contents('php://input'), true);
-
-if (
-    !is_array($payload) ||
-    !isset($payload['a'], $payload['b'], $payload['operation'])
-) {
-    http_response_code(400);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Please provide two numbers and an operation.'
-    ]);
-    exit;
+if (!is_array($payload) || !isset($payload['operation'])) {
+    respond(400, ['success' => false, 'error' => 'A calculation operation is required.']);
 }
 
-$a = filter_var($payload['a'], FILTER_VALIDATE_FLOAT);
-$b = filter_var($payload['b'], FILTER_VALIDATE_FLOAT);
 $operation = $payload['operation'];
-
-if (
-    $a === false || $b === false ||
-    !is_finite((float) $a) || !is_finite((float) $b)
-) {
-    http_response_code(400);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Enter valid finite numbers.'
-    ]);
-    exit;
+$required = match ($operation) {
+    'add', 'subtract', 'multiply', 'divide' => ['a', 'b'],
+    'gst', 'discount' => ['amount', 'rate'],
+    'emi' => ['principal', 'annualRate', 'years'],
+    default => null,
+};
+if ($required === null) {
+    respond(400, ['success' => false, 'error' => 'Unsupported operation.']);
 }
 
-if (!in_array($operation, ['add', 'subtract', 'multiply', 'divide'], true)) {
-    http_response_code(400);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Unsupported operation.'
-    ]);
-    exit;
+$values = [];
+foreach ($required as $field) {
+    if (!array_key_exists($field, $payload) || $payload[$field] === '' || !is_numeric($payload[$field])) {
+        respond(400, ['success' => false, 'error' => 'Please enter valid numbers for all fields.']);
+    }
+    $values[$field] = (float) $payload[$field];
+    if (!is_finite($values[$field])) {
+        respond(400, ['success' => false, 'error' => 'Numbers must be finite values.']);
+    }
 }
 
 require_once __DIR__ . '/Calculator.php';
-
 $calculator = new Calculator();
-
 try {
-    switch ($operation) {
-        case 'add':
-            $result = $calculator->add((float) $a, (float) $b);
-            break;
-        case 'subtract':
-            $result = $calculator->subtract((float) $a, (float) $b);
-            break;
-        case 'multiply':
-            $result = $calculator->multiply((float) $a, (float) $b);
-            break;
-        case 'divide':
-            $result = $calculator->divide((float) $a, (float) $b);
-            break;
-    }
-
-    if (!is_finite($result)) {
-        throw new RuntimeException('Result outside the supported numeric range.');
-    }
-
-    echo json_encode([
-        'success' => true,
-        'result' => $result
-    ], JSON_THROW_ON_ERROR);
-} catch (InvalidArgumentException | RuntimeException $error) {
-    http_response_code(422);
-    echo json_encode([
-        'success' => false,
-        'error' => $error->getMessage()
-    ]);
+    $result = match ($operation) {
+        'add' => $calculator->add($values['a'], $values['b']),
+        'subtract' => $calculator->subtract($values['a'], $values['b']),
+        'multiply' => $calculator->multiply($values['a'], $values['b']),
+        'divide' => $calculator->divide($values['a'], $values['b']),
+        'gst' => $calculator->gst($values['amount'], $values['rate']),
+        'discount' => $calculator->discount($values['amount'], $values['rate']),
+        'emi' => $calculator->emi($values['principal'], $values['annualRate'], $values['years']),
+    };
+    respond(200, ['success' => true, 'result' => $result]);
+} catch (InvalidArgumentException $error) {
+    respond(422, ['success' => false, 'error' => $error->getMessage()]);
 } catch (Throwable $error) {
-    http_response_code(500);
-    echo json_encode([
-        'success' => false,
-        'error' => 'An unexpected calculation error occurred.'
-    ]);
+    respond(500, ['success' => false, 'error' => 'An unexpected calculation error occurred.']);
 }

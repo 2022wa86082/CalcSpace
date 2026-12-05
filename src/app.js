@@ -290,5 +290,77 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Switch between the original calculator and the three business calculators.
+    const modeTabs = document.querySelectorAll('.mode-tab');
+    const basicCalculator = document.getElementById('basic-calculator');
+    const businessCalculators = document.getElementById('business-calculators');
+    const businessResult = document.getElementById('business-result');
+    const businessForms = document.querySelectorAll('.business-form');
+
+    modeTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const mode = tab.dataset.mode;
+            modeTabs.forEach(item => item.classList.toggle('active', item === tab));
+            basicCalculator.hidden = mode !== 'basic';
+            businessCalculators.hidden = mode === 'basic';
+            businessForms.forEach(form => { form.hidden = form.dataset.operation !== mode; });
+            document.querySelector('.mode-pill').textContent = tab.textContent;
+            displayLabel.textContent = mode === 'basic' ? 'Ready when you are' : `${tab.textContent} calculator`;
+            expression.textContent = '';
+            errorMessage.textContent = '';
+            if (mode !== 'basic') businessResult.textContent = 'Enter your values and calculate.';
+        });
+    });
+
+    function money(value) {
+        return '₹' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    businessForms.forEach(form => {
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const operation = form.dataset.operation;
+            const values = Object.fromEntries(new FormData(form).entries());
+            Object.keys(values).forEach(key => { values[key] = Number(values[key]); });
+            const payload = { operation, ...values };
+            const button = form.querySelector('button[type="submit"]');
+            button.disabled = true;
+            button.textContent = 'Calculating…';
+            businessResult.textContent = 'Processing calculation…';
+            try {
+                const response = await fetch('calculate.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (!response.ok || data.success !== true) throw new Error(data.error || 'Calculation failed.');
+                const result = data.result;
+                let summary = '';
+                let historyResult = '';
+                if (operation === 'emi') {
+                    summary = `<strong>Monthly EMI</strong><span class="result-primary">${money(result.monthly_emi)}</span>Total payment: <strong>${money(result.total_payment)}</strong><br>Total interest: <strong>${money(result.total_interest)}</strong><br>Number of instalments: <strong>${result.months}</strong>`;
+                    historyResult = `EMI ${money(result.monthly_emi)} / month`;
+                } else if (operation === 'gst') {
+                    summary = `<strong>GST amount</strong><span class="result-primary">${money(result.gst)}</span>Price including GST: <strong>${money(result.total)}</strong>`;
+                    historyResult = `Total ${money(result.total)} (GST ${money(result.gst)})`;
+                } else {
+                    summary = `<strong>You save</strong><span class="result-primary">${money(result.savings)}</span>Price after discount: <strong>${money(result.total)}</strong>`;
+                    historyResult = `Final price ${money(result.total)} (saved ${money(result.savings)})`;
+                }
+                businessResult.innerHTML = summary;
+                const description = operation.toUpperCase() + ' calculation';
+                addHistory(description, historyResult);
+                displayLabel.textContent = 'Calculation complete';
+            } catch (error) {
+                businessResult.textContent = error.message;
+                displayLabel.textContent = 'Calculation failed';
+            } finally {
+                button.disabled = false;
+                button.textContent = operation === 'emi' ? 'Calculate EMI' : operation === 'gst' ? 'Calculate GST' : 'Calculate Discount';
+            }
+        });
+    });
+
     updateDisplay();
 });
